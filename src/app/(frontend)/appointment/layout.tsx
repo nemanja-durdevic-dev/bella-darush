@@ -4,8 +4,12 @@ import Link from 'next/link'
 import { Scissors } from 'lucide-react'
 
 export const metadata = {
-  title: 'Bestill time - Bella',
-  description: 'Bestill time online enkelt og raskt',
+  title: 'Bestill time',
+  description: 'Bestill time online enkelt og raskt hos Bella Frisør Salong i Haslum.',
+  robots: {
+    index: false,
+    follow: true,
+  },
 }
 
 export default function AppointmentLayout({ children }: { children: React.ReactNode }) {

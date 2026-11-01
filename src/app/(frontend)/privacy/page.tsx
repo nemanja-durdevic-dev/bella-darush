@@ -1,5 +1,15 @@
 import Link from 'next/link'
 import React from 'react'
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Personvern og datasikkerhet',
+  description:
+    'Hvordan Bella Frisør Salong behandler og lagrer personopplysningene dine, inkludert lojalitetsprogrammet.',
+  alternates: {
+    canonical: '/privacy',
+  },
+}
 
 const PrivacyPage = () => {
   return (
