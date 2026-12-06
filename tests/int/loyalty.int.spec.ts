@@ -181,7 +181,27 @@ describe('applyAppointmentLoyalty', () => {
     })
   })
 
-  it('does not give a second free reward in the same 12-month cycle', async () => {
+  it('resets to the first booking after the 10th within the same year', async () => {
+    const existingAppointments = previousAppointments(10, { year: 2027, freeAt: [10] })
+
+    const { result } = await applyLoyalty({
+      data: {
+        customer: 'customer-1',
+        service: ['service-1'],
+        appointmentDate: '2027-08-01T00:00:00.000Z',
+        status: 'confirmed',
+      },
+      existingAppointments,
+    })
+
+    expect(result.loyalty).toEqual({
+      isFree: false,
+      qualifyingCount: 1,
+      progressCount: 1,
+    })
+  })
+
+  it('gives a second free reward once the previous cycle reached 10 bookings', async () => {
     const existingAppointments = previousAppointments(19, { year: 2027, freeAt: [10] })
 
     const { result } = await applyLoyalty({
@@ -195,14 +215,14 @@ describe('applyAppointmentLoyalty', () => {
     })
 
     expect(result.loyalty).toEqual({
-      isFree: false,
-      qualifyingCount: 20,
+      isFree: true,
+      qualifyingCount: 10,
       progressCount: 10,
     })
   })
 
-  it('keeps later bookings in the same cycle at 10 of 10', async () => {
-    const existingAppointments = previousAppointments(20, { year: 2027, freeAt: [10] })
+  it('starts a new cycle at the first booking after a reward is reached', async () => {
+    const existingAppointments = previousAppointments(20, { year: 2027, freeAt: [10, 20] })
 
     const { result } = await applyLoyalty({
       data: {
@@ -216,8 +236,8 @@ describe('applyAppointmentLoyalty', () => {
 
     expect(result.loyalty).toEqual({
       isFree: false,
-      qualifyingCount: 21,
-      progressCount: 10,
+      qualifyingCount: 1,
+      progressCount: 1,
     })
   })
 

@@ -134,13 +134,13 @@ const inProgressAppointment: Appointment = {
   },
 }
 
-const rewardUsedAppointment: Appointment = {
+const newCycleAppointment: Appointment = {
   ...appointment,
-  id: 'preview-appointment-reward-used',
+  id: 'preview-appointment-new-cycle',
   loyalty: {
     isFree: false,
-    qualifyingCount: 20,
-    progressCount: 10,
+    qualifyingCount: 1,
+    progressCount: 1,
   },
 }
 
@@ -165,8 +165,8 @@ const inProgressEmailData = {
   worker,
 }
 
-const rewardUsedEmailData = {
-  appointment: rewardUsedAppointment,
+const newCycleEmailData = {
+  appointment: newCycleAppointment,
   customer,
   services,
   worker,
@@ -192,10 +192,10 @@ const previews = [
     text: generateNotificationText(inProgressEmailData),
   },
   {
-    title: 'Business Notification - Pending Reward Next Year',
-    subject: generateNotificationSubject(rewardUsedEmailData),
-    html: generateNotificationHTML(rewardUsedEmailData),
-    text: generateNotificationText(rewardUsedEmailData),
+    title: 'Business Notification - New Cycle',
+    subject: generateNotificationSubject(newCycleEmailData),
+    html: generateNotificationHTML(newCycleEmailData),
+    text: generateNotificationText(newCycleEmailData),
   },
   {
     title: 'Cancellation',

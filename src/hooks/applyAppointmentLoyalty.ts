@@ -30,7 +30,13 @@ function getRelationshipIds(value: unknown): string[] {
   return value.map(getRelationshipId).filter((id): id is string => Boolean(id))
 }
 
-function getEmptyLoyaltyState() {
+type LoyaltyState = {
+  isFree: boolean
+  qualifyingCount: number
+  progressCount: number
+}
+
+function getEmptyLoyaltyState(): LoyaltyState {
   return {
     isFree: false,
     qualifyingCount: 0,
@@ -45,7 +51,7 @@ function getCycleEnd(cycleStart: string): string {
   return end.toISOString()
 }
 
-function getLoyaltyState(qualifyingCount: number) {
+function getLoyaltyState(qualifyingCount: number): LoyaltyState {
   const isFree = qualifyingCount === LOYALTY_REQUIRED_APPOINTMENTS
 
   return {
@@ -69,26 +75,30 @@ function sortLoyaltyEntries(entries: LoyaltyEntry[]): LoyaltyEntry[] {
   })
 }
 
-function getLoyaltyStateForEntry(entries: LoyaltyEntry[], targetId: string) {
+function buildLoyaltyTimeline(entries: LoyaltyEntry[]): Map<string, LoyaltyState> {
+  const loyaltyByAppointmentId = new Map<string, LoyaltyState>()
+
   let cycleStart: string | null = null
   let qualifyingCount = 0
 
   for (const entry of sortLoyaltyEntries(entries)) {
-    if (!cycleStart || entry.appointmentDate >= getCycleEnd(cycleStart)) {
+    const cycleExpired = cycleStart !== null && entry.appointmentDate >= getCycleEnd(cycleStart)
+    const rewardReached = qualifyingCount >= LOYALTY_REQUIRED_APPOINTMENTS
+
+    if (!cycleStart || cycleExpired || rewardReached) {
       cycleStart = entry.appointmentDate
       qualifyingCount = 0
     }
 
     qualifyingCount += 1
-
-    const loyaltyState = getLoyaltyState(qualifyingCount)
-
-    if (entry.id === targetId) {
-      return loyaltyState
-    }
+    loyaltyByAppointmentId.set(entry.id, getLoyaltyState(qualifyingCount))
   }
 
-  return getEmptyLoyaltyState()
+  return loyaltyByAppointmentId
+}
+
+function getLoyaltyStateForEntry(entries: LoyaltyEntry[], targetId: string): LoyaltyState {
+  return buildLoyaltyTimeline(entries).get(targetId) ?? getEmptyLoyaltyState()
 }
 
 export const applyAppointmentLoyalty: CollectionBeforeChangeHook<Appointment> = async ({
@@ -227,20 +237,7 @@ export const syncCustomerAppointmentLoyalty: CollectionAfterChangeHook<Appointme
     })
   }
 
-  const syncedLoyaltyByAppointmentId = new Map<string, ReturnType<typeof getLoyaltyState>>()
-
-  let cycleStart: string | null = null
-  let qualifyingCount = 0
-
-  for (const entry of sortLoyaltyEntries(loyaltyEntries)) {
-    if (!cycleStart || entry.appointmentDate >= getCycleEnd(cycleStart)) {
-      cycleStart = entry.appointmentDate
-      qualifyingCount = 0
-    }
-
-    qualifyingCount += 1
-    syncedLoyaltyByAppointmentId.set(entry.id, getLoyaltyState(qualifyingCount))
-  }
+  const syncedLoyaltyByAppointmentId = buildLoyaltyTimeline(loyaltyEntries)
 
   for (const appointment of appointments.docs) {
     const nextLoyalty = syncedLoyaltyByAppointmentId.get(appointment.id) ?? getEmptyLoyaltyState()
