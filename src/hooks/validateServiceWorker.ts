@@ -6,6 +6,7 @@ import { toAppointmentDateKey } from '@/lib/appointmentDate'
  * This ensures appointments can only be made for valid service-worker combinations.
  */
 export const validateServiceWorker: CollectionBeforeChangeHook = async ({
+  context,
   data,
   req,
   operation,
@@ -13,6 +14,25 @@ export const validateServiceWorker: CollectionBeforeChangeHook = async ({
 }) => {
   // Only validate on create or update
   if (operation !== 'create' && operation !== 'update') {
+    return data
+  }
+
+  // Internal updates (email tracking, loyalty sync, status changes) must not
+  // re-validate historical appointments against today's configuration.
+  if (context?.skipServiceWorkerValidation) {
+    return data
+  }
+
+  // Only validate when the worker, service, or date is actually being changed.
+  // Partial updates fall back to `originalDoc`, which would otherwise let old
+  // appointments with legacy/invalid data block unrelated updates.
+  const changesRelevantFields =
+    operation === 'create' ||
+    data?.service !== undefined ||
+    data?.worker !== undefined ||
+    data?.appointmentDate !== undefined
+
+  if (!changesRelevantFields) {
     return data
   }
 

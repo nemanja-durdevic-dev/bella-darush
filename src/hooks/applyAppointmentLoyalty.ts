@@ -262,6 +262,7 @@ export const syncCustomerAppointmentLoyalty: CollectionAfterChangeHook<Appointme
         skipEmails: true,
         skipLoyalty: true,
         skipLoyaltySync: true,
+        skipServiceWorkerValidation: true,
       },
       req,
     })

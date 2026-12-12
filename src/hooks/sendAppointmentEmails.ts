@@ -143,7 +143,7 @@ export const sendAppointmentEmails: CollectionAfterChangeHook<Appointment> = asy
               : undefined,
           },
         },
-        context: { skipEmails: true }, // Prevent infinite loop
+        context: { skipEmails: true, skipLoyaltySync: true }, // Prevent loops
         req, // Pass req for transaction safety
       })
 
@@ -177,7 +177,7 @@ export const sendAppointmentEmails: CollectionAfterChangeHook<Appointment> = asy
               cancellationSentAt: cancellationResult.success ? new Date().toISOString() : undefined,
             },
           },
-          context: { skipEmails: true }, // Prevent infinite loop
+          context: { skipEmails: true, skipLoyaltySync: true }, // Prevent loops
           req, // Pass req for transaction safety
         })
 
